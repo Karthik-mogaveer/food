@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en" ng-app="canteenApp">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>acharyaa canteen</title>
+
+<!-- AngularJS -->
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+
+<!-- Simple modern font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --accent:#2709eb;
+    --accent-2:#2d0882;
+    --muted:#6b6b6b;
+    --card:#ffffff;
+    --bg:orange;
+  }
+  *{box-sizing:border-box;font-family:"Poppins",system-ui,Arial; }
+  body{margin:0;background:var(--bg);color:#222;}
+
+  header.appbar{
+    background: linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 6px 18px rgba(0,0,0,0.08);
+  }
+  .brand{font-weight:600;font-size:18px;display:flex;gap:10px;align-items:center}
+  .brand .logo{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,0.15);
+    display:flex;align-items:center;justify-content:center;font-weight:700;}
+
+  .container{max-width:1100px;margin:26px auto;padding:0 18px;}
+  .auth-card{max-width:420px;margin:40px auto;background:var(--card);padding:22px;border-radius:12px;
+    box-shadow:0 10px 30px rgba(16,24,40,0.08);}
+  .auth-card h2{margin:0 0 12px;color:var(--accent)}
+  .field{margin:10px 0}
+  input[type="text"], input[type="password"]{width:100%;padding:12px;border:1px solid #e6e6e6;border-radius:8px;font-size:14px;}
+  .muted{font-size:13px;color:var(--muted)}
+  .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:600}
+  .btn-primary{background:var(--accent);color:#dfdcdc}
+  .btn-ghost{background:transparent;border:1px solid #aba3a3;color:#444}
+
+  .layout{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start;}
+  @media(max-width:920px){ .layout{grid-template-columns:1fr;} .side-cart{order:2} }
+  .food-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+  .food-card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04);
+    display:flex;flex-direction:column;gap:8px;align-items:stretch;}
+  .food-card img{width:100%;height:130px;object-fit:cover;border-radius:10px}
+  .food-name{font-weight:600}
+  .food-meta{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+  .price{font-weight:700;color:var(--accent)}
+
+  .side-cart{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+  .cart-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .cart-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #eee}
+  .cart-total{font-weight:700;text-align:right;padding-top:10px}
+
+  .admin-panel{background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;border-bottom:1px solid #f1f1f1;text-align:left;font-size:14px}
+  th{background:#faf7f5}
+  .small-muted{font-size:12px;color:var(--muted)}
+
+  .top-controls{display:flex;gap:10px;align-items:center}
+  .btn-logout{background:#ec5252;border-radius:10px;padding:8px 12px;border:1px solid rgba(255,255,255,0.15);color:#fff;cursor:pointer}
+  .user-chip{background:rgba(255,255,255,0.12);padding:8px 10px;border-radius:10px;color:#fff;font-weight:600}
+
+  .center{display:flex;justify-content:center;align-items:center}
+  .small{font-size:13px}
+</style>
+
+</head>
+<body ng-controller="MainCtrl">
+
+<header class="appbar">
+  <div class="brand">
+    <div class="logo">🍔</div>
+    acharya pre order
+  </div>
+
+  <div class="top-controls" ng-show="page !== 'login' && page !== 'signup'">
+    <div class="small-muted" style="color:rgba(255,255,255,0.9)">{{ now | date:'medium' }}</div>
+    <div class="user-chip" ng-if="currentUser">Hi, {{currentUser}}</div>
+    <button class="btn btn-ghost btn-logout" ng-click="logout()">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- LOGIN / SIGNUP -->
+  <div class="auth-card" ng-show="page==='login' || page==='signup'">
+    <h2 ng-show="page==='login'">Welcome back</h2>
+    <h2 ng-show="page==='signup'">Create account</h2>
+
+    <!-- LOGIN -->
+    <div ng-show="page==='login'">
+      <div class="field"><input type="text" placeholder="Username" ng-model="login.username"></div>
+      <div class="field"><input type="password" placeholder="Password" ng-model="login.password"></div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-primary" ng-click="loginUser()">Login as User</button>
+        <button class="btn" ng-style="{'background':'#444','color':'#fff'}" ng-click="loginAdmin()">Login as Admin</button>
+        <button class="btn btn-ghost" ng-click="page='signup'">Sign up (users)</button>
+      </div>
+
+      <div style="margin-top:12px" class="small-muted" ng-if="loginError">{{loginError}}</div>
+    </div>
+
+    <!-- SIGNUP -->
+    <div ng-show="page==='signup'">
+      <div class="field"><input type="text" placeholder="Choose a username" ng-model="signup.username"></div>
+      <div class="field"><input type="password" placeholder="Choose a password (min 4 chars)" ng-model="signup.password"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-primary" ng-click="doSignup()">Create account</button>
+        <button class="btn btn-ghost" ng-click="page='login'">Back to login</button>
+      </div>
+      <div style="margin-top:10px" class="small-muted" ng-if="signupMsg">{{signupMsg}}</div>
+    </div>
+  </div>
+
+  <!-- USER DASHBOARD -->
+  <div ng-show="page==='user'">
+    <div class="layout">
+      <!-- foods -->
+      <div>
+        <h3 style="margin-top:0;color:#333;">Food Menu</h3>
+        <div class="food-grid">
+          <div class="food-card" ng-repeat="food in foodMenu">
+            <img ng-src="{{food.img}}" alt="{{food.name}}">
+            <div class="food-name">{{food.name}}</div>
+            <div class="muted small">{{food.desc}}</div>
+            <div class="food-meta">
+              <div class="price">₹{{food.price}}</div>
+              <div>
+                <button class="btn" style="background:#ffe8e0;color:var(--accent)" ng-click="addToCart(food)">Add</button>
+                <button class="btn btn-ghost" ng-click="quickOrder(food)">Buy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- cart -->
+      <aside class="side-cart">
+        <div class="cart-title">
+          <div><strong>Your Cart</strong></div>
+          <div class="small-muted">items: {{cart.length}}</div>
+        </div>
+
+        <div ng-if="cart.length === 0" class="center" style="padding:28px 4px;color:var(--muted)">Your cart is empty</div>
+
+        <div ng-if="cart.length > 0">
+          <div class="cart-item" ng-repeat="(i,item) in cart">
+            <div>
+              <div style="font-weight:600">{{item.name}}</div>
+              <div class="small-muted">₹{{item.price}} • {{item.time | date:'short'}}</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:700">₹{{item.price}}</div>
+              <div style="margin-top:6px">
+                <button class="btn" ng-click="removeFromCart(i)" style="background:#ffdede;color:#aa2b2b">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cart-total">Total: ₹{{ cartTotal() }}</div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button class="btn btn-primary" ng-click="placeOrder()">Place Order</button>
+            <button class="btn btn-ghost" ng-click="clearCart()">Clear</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px" class="small-muted">You stay logged in until you logout.</div>
+      </aside>
+    </div>
+
+    <!-- history -->
+    <div style="margin-top:20px" class="admin-panel">
+      <h4 style="margin:0 0 10px 0">Your past orders</h4>
+      <div ng-if="userOrders.length === 0" class="small-muted">No previous orders.</div>
+      <table ng-if="userOrders.length > 0">
+        <tr><th>Item</th><th>Price</th><th>When</th></tr>
+        <tr ng-repeat="o in userOrders">
+          <td>{{o.name}}</td>
+          <td>₹{{o.price}}</td>
+          <td class="small-muted">{{o.time | date:'short'}}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div ng-show="page==='admin'">
+    <div class="admin-panel">
+      <h3 style="margin-top:0">Admin Dashboard</h3>
+      <div class="small-muted" style="margin-bottom:14px">Manage all orders placed by users</div>
+
+      <div ng-if="allOrders.length === 0" class="center" style="padding:30px;color:var(--muted)">No orders yet</div>
+
+      <table ng-if="allOrders.length > 0">
+        <tr><th>User</th><th>Item</th><th>Price</th><th>When</th><th></th></tr>
+        <tr ng-repeat="(i,o) in allOrders">
+          <td>{{o.user || 'Unknown'}}</td>
+          <td>{{o.name}}</td>
+          <td>₹{{o.price}}</td>
+          <td class="small-muted">{{o.time | date:'short'}}</td>
+          <td style="text-align:right">
+            <button class="btn" style="background:#ffdede;color:#aa2b2b" ng-click="deleteOrder(i)">Delete</button>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+angular.module('canteenApp', [])
+.controller('MainCtrl', ['$scope', '$interval', function($scope, $interval){
+
+  $scope.now = new Date();
+  $interval(function(){ $scope.now = new Date(); }, 60000);
+
+  $scope.page = 'login';
+  $scope.login = {username:'', password:''};
+  $scope.signup = {username:'', password:''};
+  $scope.loginError = '';
+  $scope.signupMsg = '';
+
+  // food menu
+  $scope.foodMenu = [
+    {name:'Masala Dosa', price:50, img:'./dose.jpeg', desc:'Crispy dosa with spicy masala'},
+    {name:'Idli Sambar', price:40, img:'./idli.jpeg', desc:'Soft idlis with hot sambar'},
+    {name:'Veg Burger', price:70, img:'./burgar.jpeg', desc:'Veg patty with fresh veggies'},
+    {name:'Paneer Pizza', price:120, img:'./piza.jpeg', desc:'Mini paneer loaded pizza'},
+    {name:'Fried Rice', price:80, img:'rice.jpeg', desc:'Veg fried rice with sauces'},
+    {name:'Cold Coffee', price:60, img:'cold.jpeg', desc:'Chilled coffee with ice cream'}
+  ];
+
+  function load(key, fallback){ try{ return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch(e){ return fallback; } }
+  function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+  $scope.users = load('canteen_users', []);
+  if (!$scope.users.some(u => u.username === 'admin')) {
+    $scope.users.push({ username:'admin', password:'admin123', role:'admin' });
+    save('canteen_users', $scope.users);
+  }
+
+  // Fix old orders without user field
+  $scope.allOrders = load('canteen_allOrders', []).map(o => { if(!o.user) o.user='Unknown'; return o; });
+
+  $scope.currentUser = localStorage.getItem('canteen_currentUser') || null;
+  if ($scope.currentUser) {
+    let found = $scope.users.find(u => u.username === $scope.currentUser);
+    if (found && found.role === 'admin') { $scope.page='admin'; }
+    else if (found) { $scope.page='user'; }
+  }
+
+  $scope.cart = [];
+  $scope.userOrders = [];
+  if ($scope.page==='user' && $scope.currentUser) {
+    $scope.cart = load('cart_'+$scope.currentUser, []);
+    $scope.userOrders = $scope.allOrders.filter(o => o.user === $scope.currentUser);
+  }
+
+  // --- AUTH ---
+  $scope.doSignup = function(){
+    $scope.signupMsg = '';
+    if (!$scope.signup.username || !$scope.signup.password) { $scope.signupMsg='Please fill all fields'; return; }
+    if ($scope.signup.password.length < 4) { $scope.signupMsg='Password must be at least 4 characters'; return; }
+    if ($scope.users.some(u => u.username === $scope.signup.username)) { $scope.signupMsg='Username already exists'; return; }
+    $scope.users.push({ username:$scope.signup.username, password:$scope.signup.password, role:'user' });
+    save('canteen_users', $scope.users);
+    $scope.signupMsg = 'Account created — you can login now';
+    $scope.signup = {username:'', password:''};
+    $scope.page = 'login';
+  };
+
+  $scope.loginUser = function(){
+    $scope.loginError = '';
+    let user = $scope.users.find(u => u.username === $scope.login.username && u.password === $scope.login.password && u.role==='user');
+    if (!user) { $scope.loginError = 'Invalid user credentials'; return; }
+    $scope.currentUser = user.username;
+    localStorage.setItem('canteen_currentUser', $scope.currentUser);
+    $scope.page = 'user';
+    $scope.cart = load('cart_'+$scope.currentUser, []);
+    $scope.userOrders = $scope.allOrders.filter(o => o.user === $scope.currentUser);
+    $scope.login = {username:'', password:''};
+  };
+
+  $scope.loginAdmin = function(){
+    $scope.loginError = '';
+    let admin = $scope.users.find(u => u.username === $scope.login.username && u.password === $scope.login.password && u.role==='admin');
+    if (!admin) { $scope.loginError = 'Invalid admin credentials'; return; }
+    $scope.currentUser = admin.username;
+    localStorage.setItem('canteen_currentUser', $scope.currentUser);
+    $scope.page = 'admin';
+    $scope.login = {username:'', password:''};
+  };
+
+  $scope.logout = function(){
+    $scope.page = 'login';
+    $scope.currentUser = null;
+    localStorage.removeItem('canteen_currentUser');
+    $scope.cart = [];
+    $scope.userOrders = [];
+  };
+
+  // --- CART & ORDERS ---
+  $scope.addToCart = function(food){
+    if (!$scope.currentUser) { alert('Please login as a user to order'); return; }
+    let item = { name: food.name, price: food.price, time: new Date() };
+    $scope.cart.push(item);
+    save('cart_'+$scope.currentUser, $scope.cart);
+  };
+
+  $scope.quickOrder = function(food){
+    if (!$scope.currentUser) { alert('Please login as a user to order'); return; }
+    let item = { user: $scope.currentUser, name: food.name, price: food.price, time: new Date() };
+    $scope.allOrders.push(item);
+    save('canteen_allOrders', $scope.allOrders);
+    $scope.userOrders = $scope.allOrders.filter(o => o.user === $scope.currentUser);
+    alert('Order placed: ' + food.name);
+  };
+
+  $scope.placeOrder = function(){
+    if ($scope.cart.length === 0) { alert('Cart empty'); return; }
+    $scope.cart.forEach(c => {
+      $scope.allOrders.push({ user: $scope.currentUser, name: c.name, price: c.price, time: c.time });
+    });
+    save('canteen_allOrders', $scope.allOrders);
+    $scope.cart = [];
+    save('cart_'+$scope.currentUser, $scope.cart);
+    $scope.userOrders = $scope.allOrders.filter(o => o.user === $scope.currentUser);
+    alert('Order placed! Admin will see it in dashboard.');
+  };
+
+  $scope.removeFromCart = function(i){
+    $scope.cart.splice(i,1);
+    save('cart_'+$scope.currentUser, $scope.cart);
+  };
+
+  $scope.clearCart = function(){
+    $scope.cart = [];
+    save('cart_'+$scope.currentUser, $scope.cart);
+  };
+
+  $scope.cartTotal = function(){
+    return $scope.cart.reduce((sum,it)=>sum+it.price,0);
+  };
+
+  // --- ADMIN ---
+  $scope.deleteOrder = function(i){
+    if (confirm('Delete this order?')) {
+      $scope.allOrders.splice(i,1);
+      save('canteen_allOrders', $scope.allOrders);
+      if ($scope.page==='user') $scope.userOrders = $scope.allOrders.filter(o => o.user === $scope.currentUser);
+    }
+  };
+
+}]);
+</script>
+
+</body>
+</html>
